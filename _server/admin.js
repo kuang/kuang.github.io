@@ -17,15 +17,11 @@ const maxAttempts = 20;
 const attemptWindow = 60 * 1000;
 const sessions = new Map();
 const attempts = new Map();
-const password = (process.env.ADMIN_PASSWORD || '').trim();
+const password = process.env.ADMIN_PASSWORD;
 const digest = (value) => createHash('sha256').update(value).digest();
-const passwordHash = /^[0-9a-f]{48}$/i.test(password) ? digest(password) : null;
+const passwordHash = password ? digest(password) : null;
 const setupIssues = [];
-if (!password) {
-  setupIssues.push('Set ADMIN_PASSWORD in the service’s Variables tab.');
-} else if (!passwordHash) {
-  setupIssues.push('ADMIN_PASSWORD must be the 48-character hex output of openssl rand -hex 24.');
-}
+if (!passwordHash) setupIssues.push('Set ADMIN_PASSWORD in the service’s Variables tab.');
 if (!canWrite) setupIssues.push('Attach a persistent Railway volume to this service.');
 if (onRailway && !adminOrigin) setupIssues.push('Add a Railway public domain for this service.');
 
@@ -84,7 +80,7 @@ router.post('/login', requireSameOrigin, express.json({ limit: '2kb' }), (req, r
     return res.status(429).json({ error: 'Too many attempts. Try again in a minute.' });
   }
 
-  if (typeof req.body?.password !== 'string' || !timingSafeEqual(digest(req.body.password.trim()), passwordHash)) {
+  if (typeof req.body?.password !== 'string' || !timingSafeEqual(digest(req.body.password), passwordHash)) {
     entry.count++;
     attempts.set(req.ip, entry);
     return res.status(401).json({ error: 'Incorrect password.' });
