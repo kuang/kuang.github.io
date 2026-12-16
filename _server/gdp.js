@@ -254,21 +254,20 @@ const [HTML_HEAD, HTML_TAIL] = (() => {
 // Escape `</` so an injected JSON payload can never break out of the script tag.
 const escapeForScript = (json) => json.replace(/<\//g, '<\\/');
 
-// Serve the main HTML with the initial graph data inlined for whichever
-// countries+metric the URL specifies. Cache hits make this nearly free; misses
-// pay one IMF call (the same one the client would have made anyway).
-router.get(['/gdp', '/gdp.html'], async (req, res) => {
+// Inline fresh data when available. The browser requests the rest after the
+// chart controls are rendered, so a slow IMF response never delays the page.
+router.get(['/gdp', '/gdp.html'], (req, res) => {
   const indicator = parseIndicator(req.query.metric);
   const queried = parseCountryList(req.query.countries);
   const countries = queried.length > 0 ? queried : ['USA'];
 
-  let bootstrap = { metric: indicator, countries, values: {} };
-  try {
-    bootstrap.values = await resolveCountries(indicator, countries);
-  } catch (err) {
-    console.warn('Bootstrap data fetch failed, falling back to client fetch:', err.message);
+  const values = {};
+  for (const code of countries) {
+    const cached = cacheGet(indicator, code);
+    if (cached?.fresh) values[code] = cached.value;
   }
 
+  const bootstrap = { metric: indicator, countries, values };
   const script = `<script>window.__BOOTSTRAP_DATA__ = ${escapeForScript(JSON.stringify(bootstrap))};</script>`;
 
   res.set('Cache-Control', 'no-cache');

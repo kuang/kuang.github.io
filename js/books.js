@@ -33,7 +33,8 @@ function appendBookNotes(cell, notes) {
 
 async function loadBooks() {
   retryBooks.hidden = true;
-  booksStatus.textContent = "Loading books…";
+  booksStatus.textContent = "";
+  bookRows.setAttribute("aria-busy", "true");
 
   try {
     const response = await fetch(siteApiOrigin + "/api/books", { cache: "no-store" });
@@ -59,6 +60,8 @@ async function loadBooks() {
   } catch {
     booksStatus.textContent = "The book list is unavailable right now.";
     retryBooks.hidden = false;
+  } finally {
+    bookRows.removeAttribute("aria-busy");
   }
 }
 

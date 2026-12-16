@@ -512,12 +512,14 @@ const fetchCountriesData = async (countryCodes, metric) => {
 const setLoading = (isLoading) => {
   const overlay = document.getElementById("loading-overlay");
   if (overlay) overlay.classList.toggle("active", isLoading);
+  document.getElementById("line_graph").setAttribute("aria-busy", String(isLoading));
 };
 
 // Last-rendered dataset, kept around so resize/metric-toggle can re-render
 // without going back through the fetch path.
 let lastRenderedData = null;
 let lastRenderedMetric = null;
+let latestGraphRequest = 0;
 
 // Warm the cache for the metric the user *isn't* currently looking at, so
 // toggling between GDP per capita / Gross GDP is instant.
@@ -532,10 +534,12 @@ const prefetchOtherMetric = (countryCodeList, currentMetric) => {
 };
 
 const loadAndRenderGraph = async (countryCodeList) => {
+  const request = ++latestGraphRequest;
   const metric = currentMetric;
   setLoading(true);
   try {
     const valuesByCountry = await fetchCountriesData(countryCodeList, metric);
+    if (request !== latestGraphRequest) return;
 
     const finalCountryData = countryCodeList.map((countryCode) => ({
       name: countryCodeMap[countryCode],
@@ -547,7 +551,7 @@ const loadAndRenderGraph = async (countryCodeList) => {
     renderLineGraph(finalCountryData, metric);
     prefetchOtherMetric(countryCodeList, metric);
   } finally {
-    setLoading(false);
+    if (request === latestGraphRequest) setLoading(false);
   }
 };
 

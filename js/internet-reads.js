@@ -4,7 +4,8 @@ const retryReads = document.getElementById("retry-reads");
 
 async function loadInternetReads() {
   retryReads.hidden = true;
-  readingStatus.textContent = "Loading Internet Reads…";
+  readingStatus.textContent = "";
+  readingLinks.setAttribute("aria-busy", "true");
 
   try {
     const response = await fetch(siteApiOrigin + "/api/internet-reads", { cache: "no-store" });
@@ -26,6 +27,8 @@ async function loadInternetReads() {
   } catch {
     readingStatus.textContent = "The reading list is unavailable right now.";
     retryReads.hidden = false;
+  } finally {
+    readingLinks.removeAttribute("aria-busy");
   }
 }
 

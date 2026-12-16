@@ -8,7 +8,7 @@
 
     <link rel="preload" as="script" href="/js/gdp/vendor/d3.v4.min.js">
     <link rel="preload" as="script" href="/js/gdp/countries.js">
-    <link rel="preload" as="script" href="/js/gdp/gdpGraph.js">
+    <link rel="preload" as="script" href="/js/gdp/gdpGraph.js?v=2">
 
     <title>GDP comparator</title>
     <style>
@@ -333,17 +333,6 @@
         }
 
         .loading-spinner {
-            display: flex;
-            flex-direction: column;
-            align-items: center;
-            gap: 10px;
-            color: #495057;
-            font-size: 0.9rem;
-            font-weight: 500;
-        }
-
-        .loading-spinner::before {
-            content: '';
             width: 36px;
             height: 36px;
             border: 3px solid #dee2e6;
@@ -354,6 +343,10 @@
 
         @keyframes spin {
             to { transform: rotate(360deg); }
+        }
+
+        @media (prefers-reduced-motion: reduce) {
+            .loading-spinner { animation: none; }
         }
 
         #line_graph svg {
@@ -532,8 +525,8 @@
         </div>
 
         <div id="line_graph">
-            <div class="loading-overlay" id="loading-overlay">
-                <div class="loading-spinner">Loading data…</div>
+            <div class="loading-overlay" id="loading-overlay" aria-hidden="true">
+                <div class="loading-spinner"></div>
             </div>
         </div>
         <p id="caption"></p>
@@ -543,6 +536,6 @@
     <!-- BOOTSTRAP_DATA -->
     <script defer src="/js/gdp/vendor/d3.v4.min.js"></script>
     <script defer src="/js/gdp/countries.js"></script>
-    <script defer src="/js/gdp/gdpGraph.js"></script>
+    <script defer src="/js/gdp/gdpGraph.js?v=2"></script>
 </body>
 </html>
