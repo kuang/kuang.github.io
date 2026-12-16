@@ -1,0 +1,21 @@
+{
+  "name": "kuang-personal-site",
+  "version": "1.0.0",
+  "description": "Personal website and backend",
+  "main": "_server/index.js",
+  "scripts": {
+    "start": "node _server/index.js",
+    "dev": "nodemon _server/index.js"
+  },
+  "dependencies": {
+    "compression": "^1.8.1",
+    "express": "^4.18.2"
+  },
+  "devDependencies": {
+    "nodemon": "^3.0.1"
+  },
+  "private": true,
+  "engines": {
+    "node": ">=22"
+  }
+}
