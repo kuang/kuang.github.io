@@ -3,6 +3,7 @@
 
 <head>
   <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
   <title>Travel</title>
   <link rel="stylesheet" href="./css/justifiedGallery.min.css" />
   <script src="https://d3js.org/d3.v5.min.js"></script>
@@ -11,7 +12,7 @@
   <style>
     #international-wrapper {
       display: grid;
-      grid-template-columns: 250px auto;
+      grid-template-columns: 250px minmax(0, 1fr);
       gap: 10px;
     }
 
@@ -23,12 +24,227 @@
       grid-column: 2;
     }
 
-    #country-name {
-      text-transform: capitalize;
+    #country-picker,
+    #left-international > summary {
+      display: none;
+    }
+
+    #left-international h2 {
+      font-size: 1rem;
+      margin: 1em 0 0.25em;
+    }
+
+    #left-international ol {
+      margin: 0;
+    }
+
+    .country[aria-current="true"] {
+      font-weight: bold;
+    }
+
+    .gallery-heading {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: baseline;
+      justify-content: space-between;
+      gap: 0.25rem 1rem;
+      margin: 0.75rem 0;
+    }
+
+    .gallery-heading h2 {
+      margin: 0;
+    }
+
+    #photo-count {
+      color: #555;
+      font: 0.875rem system-ui, sans-serif;
+    }
+
+    .gallery-photo:focus-visible {
+      outline: 3px solid #fff;
+      outline-offset: -5px;
+    }
+
+    #gallery:not(.justified-gallery) {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(min(100%, 140px), 1fr));
+      align-items: start;
+      gap: 5px;
+    }
+
+    #gallery:not(.justified-gallery) img {
+      display: block;
+      width: 100%;
+      height: auto;
+    }
+
+    #gallery:not(.justified-gallery) .photo-unavailable {
+      padding: 0.75rem;
+      background: #eeece8;
+      color: #555;
+      font: 0.875rem system-ui, sans-serif;
+      text-align: center;
+    }
+
+    #gallery:not(.justified-gallery) .photo-unavailable img {
+      display: none;
+    }
+
+    #gallery:not(.justified-gallery) .photo-unavailable::after {
+      content: "Photo unavailable";
+    }
+
+    html:has(#photo-viewer[open]) {
+      overflow: hidden;
+    }
+
+    #photo-viewer {
+      box-sizing: border-box;
+      position: fixed;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      max-width: none;
+      max-height: none;
+      margin: 0;
+      padding: max(8px, env(safe-area-inset-top)) max(12px, env(safe-area-inset-right))
+        max(8px, env(safe-area-inset-bottom)) max(12px, env(safe-area-inset-left));
+      border: 0;
+      background: #111;
+      color: #fff;
+      font: 1rem system-ui, sans-serif;
+      overscroll-behavior: contain;
+    }
+
+    #photo-viewer[open] {
+      display: grid;
+      grid-template-rows: auto minmax(0, 1fr) auto;
+      gap: 8px;
+    }
+
+    .viewer-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+
+    #viewer-status {
+      color: #ddd;
+      font-size: 0.875rem;
+    }
+
+    #photo-viewer button {
+      min-height: 44px;
+      padding: 0 1rem;
+      border: 1px solid #555;
+      border-radius: 8px;
+      background: #252525;
+      color: inherit;
+      font: inherit;
+      cursor: pointer;
+    }
+
+    #photo-viewer button:focus-visible {
+      outline: 2px solid #fff;
+      outline-offset: 2px;
+    }
+
+    #viewer-stage {
+      display: grid;
+      place-items: center;
+      min-height: 0;
+      touch-action: pan-y pinch-zoom;
+      user-select: none;
+    }
+
+    #viewer-image {
+      grid-area: 1 / 1;
+      width: 100%;
+      height: 100%;
+      min-height: 0;
+      object-fit: contain;
+    }
+
+    #viewer-error {
+      grid-area: 1 / 1;
+      padding: 0.5rem;
+      background: #111;
+    }
+
+    #map svg {
+      display: block;
+      max-width: 100%;
+      height: auto;
+    }
+
+    .map-marker {
+      cursor: pointer;
+      stroke: transparent;
+      stroke-width: 16px;
+      vector-effect: non-scaling-stroke;
+    }
+
+    .map-marker:focus-visible {
+      outline: none;
+      stroke: currentColor;
+      stroke-width: 2px;
+    }
+
+    @media (max-width: 700px) {
+      body {
+        margin: 16px;
+        line-height: 1.5;
+      }
+
+      #international-wrapper {
+        grid-template-columns: minmax(0, 1fr);
+        gap: 0.75rem;
+      }
+
+      #country-picker {
+        display: grid;
+        gap: 0.25rem;
+      }
+
+      #country-picker select {
+        box-sizing: border-box;
+        width: 100%;
+        min-height: 44px;
+        padding: 0.5rem;
+        font: inherit;
+      }
+
+      #country-picker a,
+      #left-international > summary,
+      #left-international .country {
+        width: fit-content;
+        min-height: 44px;
+        line-height: 44px;
+      }
+
+      #left-international > summary {
+        display: list-item;
+      }
+
+      #country-picker a,
+      #left-international .country {
+        display: inline-block;
+      }
+
+      #right-international {
+        grid-column: 1;
+      }
+
+      .gallery-heading {
+        margin-top: 0.25rem;
+      }
     }
 
     #tooltip {
-      position: absolute;
+      position: fixed;
+      box-sizing: border-box;
+      max-width: calc(100% - 16px);
       text-align: center;
       padding: 5px;
       font: 14px sans-serif;
@@ -54,120 +270,95 @@
 <body>
   <h1>International</h1>
   <div id="international-wrapper">
-    <div id="left-international">
-      <ol id="countries-list">
-        <b>1998</b>
+    <div id="country-picker">
+      <label for="country-select">Photo gallery</label>
+      <select id="country-select"></select>
+      <a href="#domestic">Jump to Domestic</a>
+    </div>
+    <details id="left-international" open>
+      <summary>Travel by year</summary>
+      <h2>1998</h2>
+      <ol start="1">
         <li>China</li>
-        </br>
-        <b>2000</b>
+      </ol>
+      <h2>2000</h2>
+      <ol start="2">
         <li>United States</li>
-        </br>
-        <b>2022</b>
+      </ol>
+      <h2>2022</h2>
+      <ol start="3">
         <li>Mexico</li>
-        <li>
-          <a href="javascript:void(0);" class="country" id="switzerland">Switzerland</a>
-        </li>
+        <li><a href="?country=switzerland" class="country" id="switzerland">Switzerland</a></li>
         <li>Germany</li>
-        <li>
-          <a href="javascript:void(0);" class="country" id="norway">Norway</a>
-        </li>
+        <li><a href="?country=norway" class="country" id="norway">Norway</a></li>
         <li>United Kingdom</li>
         <li>Fiji</li>
         <li>Australia</li>
-        <li>
-          <a href="javascript:void(0);" class="country" id="new_zealand">New Zealand</a>
-        </li>
-        <li>
-          <a href="javascript:void(0);" class="country" id="chile">Chile</a>
-        </li>
-        </br>
-        <b>2023</b>
-        <li>
-          <a href="javascript:void(0);" class="country" id="japan">Japan</a>
-        </li>
-        <li>
-          <a href="javascript:void(0);" class="country" id="taiwan">Taiwan</a>
-        </li>
-        </br>
-        <b>2024</b>
-        <li>
-          <a>Canada</a>
-        </li>
-        <li>
-          <a href="javascript:void(0);" class="country" id="italy">Italy</a>
-        </li>
-        <li>
-          <a href="javascript:void(0);" class="country" id="vatican_city">Vatican City</a>
-        </li>
-        <li>
-          <a href="javascript:void(0);" class="country" id="hungary">Hungary</a>
-        </li>
-        <li>
-          <a href="javascript:void(0);" class="country" id="slovakia">Slovakia</a>
-        </li>
-        <li>
-          <a href="javascript:void(0);" class="country" id="austria">Austria</a>
-        </li>
-        <li>
-          <a href="javascript:void(0);" class="country" id="italy">Spain</a>
-        </li>
-        <li>
-          <a href="javascript:void(0);" class="country" id="france">France</a>
-        </li>
-        <li>
-          <a href="javascript:void(0);" class="country" id="qatar">Qatar</a>
-        </li>
-        <li>
-          <a href="javascript:void(0);" class="country" id="nepal">Nepal</a>
-        </li>
-        <li>
-          <a href="javascript:void(0);" class="country" id="singapore">Singapore</a>
-        </li>
-        </br>
-        <b>2025</b>
-        <li>
-          <a href="javascript:void(0);" class="country" id="turkey">Turkey</a>
-        </li>
-        <li>
-          <a href="javascript:void(0);" class="country" id="jordan">Jordan</a>
-        </li>
-        <li>
-          <a>Guatemala</a>
-        </li>
-        <li>
-          <a href="javascript:void(0);" class="country" id="peru">Peru</a>
-        </li>
-        <li>
-          <a href="javascript:void(0);" class="country" id="vietnam">Vietnam</a>
-        </li>
-        <li>
-          <a>Thailand</a>
-        </li>
-        </br>
-        <b>2026</b>
-        <li>
-          <a href="javascript:void(0);" class="country" id="netherlands">Netherlands</a>
-        </li>
-        <li>
-          <a href="javascript:void(0);" class="country" id="belgium">Belgium</a>
-        </li>
-        <li>
-          <a href="javascript:void(0);" class="country" id="uzbekistan">Uzbekistan</a>
-        </li>
-        <li>
-          <a href="javascript:void(0);" class="country" id="tajikistan">Tajikistan</a>
-        </li>
+        <li><a href="?country=new_zealand" class="country" id="new_zealand">New Zealand</a></li>
+        <li><a href="?country=chile" class="country" id="chile">Chile</a></li>
       </ol>
-    </div>
+      <h2>2023</h2>
+      <ol start="12">
+        <li><a href="?country=japan" class="country" id="japan">Japan</a></li>
+        <li><a href="?country=taiwan" class="country" id="taiwan">Taiwan</a></li>
+      </ol>
+      <h2>2024</h2>
+      <ol start="14">
+        <li>Canada</li>
+        <li><a href="?country=italy" class="country" id="italy">Italy</a></li>
+        <li><a href="?country=vatican_city" class="country" id="vatican_city">Vatican City</a></li>
+        <li><a href="?country=hungary" class="country" id="hungary">Hungary</a></li>
+        <li><a href="?country=slovakia" class="country" id="slovakia">Slovakia</a></li>
+        <li><a href="?country=austria" class="country" id="austria">Austria</a></li>
+        <li><a href="?country=spain" class="country" id="spain">Spain</a></li>
+        <li><a href="?country=france" class="country" id="france">France</a></li>
+        <li><a href="?country=qatar" class="country" id="qatar">Qatar</a></li>
+        <li><a href="?country=nepal" class="country" id="nepal">Nepal</a></li>
+        <li><a href="?country=singapore" class="country" id="singapore">Singapore</a></li>
+      </ol>
+      <h2>2025</h2>
+      <ol start="25">
+        <li><a href="?country=turkey" class="country" id="turkey">Turkey</a></li>
+        <li><a href="?country=jordan" class="country" id="jordan">Jordan</a></li>
+        <li>Guatemala</li>
+        <li><a href="?country=peru" class="country" id="peru">Peru</a></li>
+        <li><a href="?country=vietnam" class="country" id="vietnam">Vietnam</a></li>
+        <li>Thailand</li>
+      </ol>
+      <h2>2026</h2>
+      <ol start="31">
+        <li><a href="?country=netherlands" class="country" id="netherlands">Netherlands</a></li>
+        <li><a href="?country=belgium" class="country" id="belgium">Belgium</a></li>
+        <li><a href="?country=uzbekistan" class="country" id="uzbekistan">Uzbekistan</a></li>
+        <li><a href="?country=tajikistan" class="country" id="tajikistan">Tajikistan</a></li>
+      </ol>
+    </details>
     <div id="right-international">
-      <h2 id="country-name"></h2>
+      <div class="gallery-heading">
+        <h2 id="country-name"></h2>
+        <span id="photo-count"></span>
+      </div>
       <div id="gallery"></div>
     </div>
   </div>
-  <h1>Domestic</h1>
-  <div id="map" style="max-width: 100%;"></div>
+  <dialog id="photo-viewer" aria-label="Photo viewer">
+    <div class="viewer-bar">
+      <span id="viewer-status" aria-live="polite"></span>
+      <button id="viewer-close" type="button" autofocus>Close</button>
+    </div>
+    <div id="viewer-stage">
+      <img id="viewer-image" alt="" draggable="false" />
+      <span id="viewer-error" role="status" hidden>Photo unavailable</span>
+    </div>
+    <div class="viewer-bar">
+      <button id="viewer-previous" type="button">← Previous</button>
+      <button id="viewer-next" type="button">Next →</button>
+    </div>
+  </dialog>
+  <h1 id="domestic">Domestic</h1>
+  <div id="map"></div>
   <div id="caption">
-    Hover for details. Hooked up to a Google spreadsheet I use to keep track
+    Tap, hover over, or tab to a marker for details. Hooked up to a Google spreadsheet I use to keep track
     of previous travel. I collect shot glasses from colleges that I've
     visited, hence the documentation
   </div>
@@ -175,76 +366,164 @@
 
   <script type="text/javascript" src="js/imageURLs.js"></script>
   <script type="text/javascript">
-    const changeCountry = (elem) => {
-      if (elem instanceof HTMLElement) {
-        const title = elem.innerHTML;
-        if (title.includes("selected") === true) {
-          return;
-        }
-
-        let isCurrentCountry = false;
-        $("#countries-list li a").each(function () {
-          const current = this.innerHTML;
-          if (current.includes("selected") === true) {
-            if (current.includes(title)) {
-              isCurrentCountry = true;
-            }
-            this.style.fontWeight = "normal";
-            this.innerHTML = this.innerHTML.replace(" (selected)", "");
-          }
-        });
-
-        if (isCurrentCountry) {
-          return;
-        }
-        $("#gallery").empty();
-
-        elem.innerHTML = elem.innerHTML + " (selected)";
-        elem.style.fontWeight = "bold";
-        elem = title;
-      }
-
-      const country = elem.toLowerCase();
-      const files = allCountryFiles[country];
-      for (const filePath of files || []) {
-        const parentDiv = document.createElement("div");
-        const img = document.createElement("img");
-
-        img.src = filePath;
-        parentDiv.appendChild(img);
-        document.getElementById("gallery").appendChild(parentDiv);
-      }
-
-      $("#gallery").justifiedGallery({
-        rowHeight: 250,
-        lastRow: "nojustify",
-        margins: 5,
-      });
-      document.getElementById("country-name").innerHTML = elem;
-    };
-
     const COUNTRY_URL_PARAM = "country";
     const DEFAULT_COUNTRY = "uzbekistan";
+    const mobileLayout = window.matchMedia("(max-width: 700px)");
+    const countryHistory = document.getElementById("left-international");
+    const countrySelect = document.getElementById("country-select");
+    const countryName = document.getElementById("country-name");
+    const gallery = document.getElementById("gallery");
+    const photoCount = document.getElementById("photo-count");
+    const viewer = document.getElementById("photo-viewer");
+    const viewerStatus = document.getElementById("viewer-status");
+    const viewerStage = document.getElementById("viewer-stage");
+    const viewerImage = document.getElementById("viewer-image");
+    const viewerError = document.getElementById("viewer-error");
+    const countryLinks = new Map();
+    const tiledGallery = window.jQuery?.(gallery);
+    let selectedCountry;
+    let selectedPhotos = [];
+    let viewerIndex = 0;
+    let openerIndex = 0;
+    let swipeStart;
 
-    window.onload = () => {
-      const urlParams = new URLSearchParams(window.location.search);
-      const selectedCountry = urlParams.get(COUNTRY_URL_PARAM) || DEFAULT_COUNTRY;
-
-      changeCountry(document.getElementById(selectedCountry));
+    for (const yearList of countryHistory.querySelectorAll("ol")) {
+      const group = document.createElement("optgroup");
+      group.label = yearList.previousElementSibling.textContent;
+      for (const link of yearList.querySelectorAll(".country")) {
+        countryLinks.set(link.id, link);
+        group.append(new Option(link.textContent, link.id));
+        link.addEventListener("click", (event) => {
+          if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+          event.preventDefault();
+          selectCountry(link.id, true);
+          if (mobileLayout.matches) {
+            countryHistory.open = false;
+            countrySelect.focus();
+          }
+        });
+      }
+      if (group.childElementCount) countrySelect.append(group);
     }
 
-    $(".country").click((e) => {
-      console.log(e);
-      changeCountry(e.target);
+    function showPhoto(index) {
+      viewerIndex = (index + selectedPhotos.length) % selectedPhotos.length;
+      const label = `${countryName.textContent} · ${viewerIndex + 1} of ${selectedPhotos.length}`;
+      viewerStatus.textContent = label;
+      viewerImage.alt = label;
+      viewerError.hidden = true;
+      viewerImage.src = googlePhotoSize(selectedPhotos[viewerIndex], 16383);
+    }
 
-      const urlParams = new URLSearchParams(window.location.search);
-      urlParams.set(COUNTRY_URL_PARAM, encodeURIComponent(e.target.id));
+    function googlePhotoSize(filePath, size) {
+      return filePath.replace(/=w\d+-h\d+$/, "") + `=w${size}-h${size}`;
+    }
 
-      const newURL = new URL(window.location);
-      newURL.search = urlParams.toString();
+    document.getElementById("viewer-close").addEventListener("click", () => viewer.close());
+    document.getElementById("viewer-previous").addEventListener("click", () => showPhoto(viewerIndex - 1));
+    document.getElementById("viewer-next").addEventListener("click", () => showPhoto(viewerIndex + 1));
+    viewerImage.addEventListener("error", () => {
+      const fallback = selectedPhotos[viewerIndex];
+      if (viewerImage.src !== fallback) {
+        viewerImage.src = fallback;
+      } else {
+        viewerError.hidden = false;
+      }
+    });
+    viewer.addEventListener("close", () => {
+      swipeStart = undefined;
+      viewerImage.removeAttribute("src");
+      gallery.children[openerIndex]?.focus({ preventScroll: true });
+    });
+    viewer.addEventListener("keydown", (event) => {
+      if (event.key !== "ArrowLeft" && event.key !== "ArrowRight") return;
+      event.preventDefault();
+      showPhoto(viewerIndex + (event.key === "ArrowLeft" ? -1 : 1));
+    });
+    viewerStage.addEventListener("touchstart", (event) => {
+      swipeStart = event.touches.length === 1 ? event.touches[0] : undefined;
+    }, { passive: true });
+    viewerStage.addEventListener("touchcancel", () => { swipeStart = undefined; });
+    viewerStage.addEventListener("touchend", (event) => {
+      if (!swipeStart) return;
+      const dx = event.changedTouches[0].clientX - swipeStart.clientX;
+      const dy = event.changedTouches[0].clientY - swipeStart.clientY;
+      swipeStart = undefined;
+      if (Math.abs(dx) > 45 && Math.abs(dx) > Math.abs(dy) * 1.5) {
+        showPhoto(viewerIndex + (dx < 0 ? 1 : -1));
+      }
+    }, { passive: true });
 
-      window.history.replaceState({}, '', newURL);
-    })
+    function renderGallery() {
+      tiledGallery?.justifiedGallery?.("destroy");
+      const photos = document.createDocumentFragment();
+      const isMobile = mobileLayout.matches;
+
+      for (const [index, filePath] of selectedPhotos.entries()) {
+        const photo = document.createElement("a");
+        photo.className = "gallery-photo";
+        photo.href = filePath;
+        photo.setAttribute("aria-haspopup", "dialog");
+        photo.setAttribute("aria-label", `View photo ${index + 1} of ${selectedPhotos.length}`);
+        photo.addEventListener("click", (event) => {
+          if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+          event.preventDefault();
+          openerIndex = index;
+          showPhoto(index);
+          viewer.showModal();
+        });
+        const img = document.createElement("img");
+        img.alt = "";
+        img.addEventListener("error", () => {
+          if (img.src !== filePath) {
+            img.src = filePath;
+          } else {
+            photo.classList.add("photo-unavailable");
+          }
+        });
+        img.src = isMobile ? googlePhotoSize(filePath, 640) : filePath;
+        photo.append(img);
+        photos.append(photo);
+      }
+
+      gallery.replaceChildren(photos);
+      tiledGallery?.justifiedGallery?.({
+        rowHeight: isMobile ? 125 : 250,
+        lastRow: "nojustify",
+        margins: 5,
+        captions: false,
+      });
+    }
+
+    function selectCountry(country, updateURL = false) {
+      if (selectedCountry === country) return;
+
+      countryLinks.get(selectedCountry)?.removeAttribute("aria-current");
+      const link = countryLinks.get(country);
+      selectedCountry = country;
+      link.setAttribute("aria-current", "true");
+      countryName.textContent = link.textContent;
+      selectedPhotos = allCountryFiles[link.textContent.toLowerCase()];
+      photoCount.textContent = `${selectedPhotos.length} photos`;
+      countrySelect.value = country;
+      renderGallery();
+
+      if (updateURL) {
+        const url = new URL(window.location);
+        url.searchParams.set(COUNTRY_URL_PARAM, country);
+        window.history.replaceState({}, "", url);
+      }
+    }
+
+    countrySelect.addEventListener("change", () => selectCountry(countrySelect.value, true));
+    mobileLayout.addEventListener("change", () => {
+      countryHistory.open = !mobileLayout.matches;
+      renderGallery();
+    });
+
+    countryHistory.open = !mobileLayout.matches;
+    const requestedCountry = new URLSearchParams(window.location.search).get(COUNTRY_URL_PARAM);
+    selectCountry(countryLinks.has(requestedCountry) ? requestedCountry : DEFAULT_COUNTRY);
   </script>
   <script src="js/loadMap.js"></script>
 </body>

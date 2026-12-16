@@ -2,11 +2,7 @@
 const width = 896;
 const height = 464;
 
-// D3 Projection
-const projection = d3
-  .geoAlbersUsa()
-  .translate([width / 2.3, height / 2]) // translate to center of screen
-  .scale([1000]); // scale things down so see entire US
+const projection = d3.geoAlbersUsa();
 
 // Define path generator
 const path = d3
@@ -48,15 +44,15 @@ async function placesToCoords(placesList) {
     .then(function (data) {
       for (const [i, place] of data.entries()) {
         if (place.status == "OK") {
-          latLongObj = place.results[0].geometry.location;
+          const latLongObj = place.results[0].geometry.location;
           const loc = [latLongObj.lng, latLongObj.lat];
           placesVisitedLocations.push(loc);
-          locMap[latLongObj.lng + latLongObj.lat] = placesList[i].name;
+          locMap[latLongObj.lng + latLongObj.lat] = places_not_cached[i].name;
 
-          localStorage.setItem(placesList[i].name, JSON.stringify(loc));
+          localStorage.setItem(places_not_cached[i].name, JSON.stringify(loc));
         } else {
           console.log(
-            `no data found for ${JSON.stringify(placesList[i].name)}`
+            `no data found for ${JSON.stringify(places_not_cached[i].name)}`
           );
         }
       }
@@ -87,6 +83,7 @@ function getColorFromCoords(coords) {
 
 async function loadMap() {
   let mapData = await d3.json(usMap);
+  projection.fitExtent([[12, 12], [width - 12, height - 12]], mapData);
 
   // ["State", "Schools Visited", "National Parks Visited"]
   let statesData = await d3.json(googleSheetsLink);
@@ -113,13 +110,34 @@ async function loadMap() {
     });
   });
 
-  d3.select("body").append("div").attr("id", "tooltip");
+  const tooltip = d3.select("body").append("div")
+    .attr("id", "tooltip")
+    .attr("aria-hidden", "true");
+
+  function showMarker(d) {
+    tooltip.text(getNameFromCoords(d));
+    const marker = this.getBoundingClientRect();
+    const box = tooltip.node().getBoundingClientRect();
+    const left = Math.min(marker.left, document.documentElement.clientWidth - box.width - 8);
+    const top = marker.bottom + box.height + 8 <= window.innerHeight
+      ? marker.bottom + 8
+      : marker.top - box.height - 8;
+    tooltip.style("left", Math.max(8, left) + "px")
+      .style("top", Math.max(8, top) + "px")
+      .style("opacity", 1);
+  }
+
+  function hideMarker() {
+    tooltip.style("opacity", 0);
+  }
 
   let svg = d3
     .select("div#map")
     .append("svg")
     .attr("width", width)
-    .attr("height", height);
+    .attr("height", height)
+    .attr("viewBox", `0 0 ${width} ${height}`)
+    .attr("aria-label", "Map of domestic travel");
 
   svg
     .append("g")
@@ -137,9 +155,12 @@ async function loadMap() {
 
   svg
     .selectAll("circle")
-    .data(placesVisitedLocations)
+    .data(placesVisitedLocations.filter((coords) => projection(coords)))
     .enter()
     .append("circle")
+    .attr("class", "map-marker")
+    .attr("tabindex", 0)
+    .attr("aria-label", getNameFromCoords)
     .attr("cx", function (d) {
       return projection(d)[0];
     })
@@ -150,17 +171,17 @@ async function loadMap() {
     .attr("fill", function (d) {
       return getColorFromCoords(d);
     })
-    .on("mouseover", function (d) {
-      d3.select("#tooltip").style("opacity", 1).text(getNameFromCoords(d));
-    })
-    .on("mousemove", function () {
-      d3.select("#tooltip")
-        .style("left", d3.event.pageX + 10 + "px")
-        .style("top", d3.event.pageY + 10 + "px");
-    })
-    .on("mouseout", function () {
-      d3.select("#tooltip").style("opacity", 0);
-    });
+    .on("mouseenter focus click", showMarker)
+    .on("mouseleave blur", hideMarker);
+
+  document.addEventListener("click", (event) => {
+    if (!event.target.closest(".map-marker")) hideMarker();
+  });
+  window.addEventListener("scroll", hideMarker, { passive: true });
+  window.addEventListener("resize", hideMarker);
+  document.addEventListener("keydown", (event) => {
+    if (event.key === "Escape") hideMarker();
+  });
 
   const numschools = placesVisitedArray.filter(
     (place) => place.type == "school"
