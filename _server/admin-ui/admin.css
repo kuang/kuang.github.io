@@ -1,0 +1,68 @@
+:root {
+  color-scheme: light;
+  font-family: system-ui, sans-serif;
+  color: #17251f;
+  background: #f5f7f4;
+}
+
+* { box-sizing: border-box; }
+[hidden] { display: none !important; }
+
+body { margin: 0; }
+main { max-width: 60rem; margin: 0 auto; padding: 1.5rem 1rem 3rem; }
+h1 { margin: 0; font-size: clamp(1.75rem, 4vw, 2.5rem); }
+h2 { margin: 0; font-size: 1.25rem; }
+h3 { margin: 0 0 1rem; font-size: 1.1rem; }
+
+.page-header, .section-heading, .actions, nav {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.75rem;
+}
+.page-header, .section-heading { justify-content: space-between; }
+#status { margin: 0.75rem 0; min-height: 1.5em; }
+#status[data-error] { color: #9e291c; }
+
+form, .editor > div {
+  min-width: 0;
+  padding: 1rem;
+  border: 1px solid #d5ded6;
+  border-radius: 0.75rem;
+  background: #fff;
+}
+#login { max-width: 26rem; }
+nav { margin-bottom: 1rem; }
+.editor { display: grid; grid-template-columns: minmax(0, 2fr) minmax(0, 3fr); gap: 1rem; }
+.fields { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0 0.75rem; }
+.section-heading { margin-bottom: 0.75rem; }
+
+button, input, select {
+  font: inherit;
+  min-height: 44px;
+  border: 1px solid #a7b7ac;
+  border-radius: 0.4rem;
+  color: inherit;
+  background: #fff;
+}
+button { padding: 0.45rem 0.85rem; cursor: pointer; }
+button:disabled { opacity: 0.65; cursor: wait; }
+.primary, button[aria-pressed="true"] { background: #20553f; border-color: #20553f; color: #fff; }
+.delete { color: #9e291c; }
+label { display: block; margin: 0 0 0.25rem; font-weight: 600; }
+input:not([type="checkbox"]), select { width: 100%; padding: 0.5rem; margin-bottom: 0.75rem; }
+input:focus-visible, select:focus-visible, button:focus-visible {
+  outline: 2px solid #20553f;
+  outline-offset: 2px;
+}
+
+#states-form { margin-top: 1rem; }
+fieldset { border: 0; margin: 0 0 0.75rem; padding: 0; }
+legend { font-size: 1.1rem; font-weight: 700; margin-bottom: 0.45rem; }
+#states { display: grid; grid-template-columns: repeat(auto-fit, minmax(10rem, 1fr)); gap: 0 0.5rem; }
+#states label { display: flex; align-items: center; gap: 0.5rem; min-height: 44px; font-weight: 400; }
+#states input { margin: 0; min-height: auto; width: 1rem; height: 1rem; accent-color: #20553f; }
+
+@media (max-width: 650px) {
+  .editor { grid-template-columns: minmax(0, 1fr); }
+}

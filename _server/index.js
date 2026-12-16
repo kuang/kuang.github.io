@@ -2,6 +2,8 @@ const express = require('express');
 const compression = require('compression');
 const path = require('node:path');
 const { router: gdpRoutes, initializeGdpCache } = require('./gdp');
+const { readSection } = require('./site-content');
+const adminRoutes = require('./admin');
 
 const app = express();
 const siteRoot = path.resolve(__dirname, '..');
@@ -12,6 +14,14 @@ const backendOnly = process.argv.includes('--backend-only');
 app.set('etag', 'strong');
 app.use(compression());
 app.get('/healthz', (req, res) => res.sendStatus(200));
+for (const [url, section] of [['/api/travel/domestic', 'travel'], ['/api/internet-reads', 'reads']]) {
+  app.get(url, (req, res) => {
+    res.set('Access-Control-Allow-Origin', '*');
+    res.set('Cache-Control', 'public, no-cache');
+    res.json(readSection(section).value);
+  });
+}
+app.use('/admin', adminRoutes);
 app.use(gdpRoutes);
 
 app.use('/js/gdp/vendor', express.static(path.join(siteRoot, 'js/gdp/vendor'), {

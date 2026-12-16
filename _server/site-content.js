@@ -1,0 +1,103 @@
+const fs = require('node:fs');
+const path = require('node:path');
+const { createHash } = require('node:crypto');
+
+const seed = {
+  travel: require('./data/domestic-travel.json'),
+  reads: require('./data/internet-reads.json'),
+};
+
+const volumePath = process.env.RAILWAY_VOLUME_MOUNT_PATH;
+const onRailway = Boolean(process.env.RAILWAY_ENVIRONMENT_ID || process.env.RAILWAY_PUBLIC_DOMAIN);
+const dataDir = volumePath || process.env.SITE_DATA_DIR || path.join(__dirname, 'runtime');
+const file = path.join(dataDir, 'site-content.json');
+const canWrite = !onRailway || Boolean(volumePath);
+let content = seed;
+
+try {
+  if (canWrite) content = JSON.parse(fs.readFileSync(file, 'utf8'));
+} catch (error) {
+  if (error.code !== 'ENOENT') throw error;
+}
+
+const regions = [
+  'Alabama', 'Alaska', 'Arizona', 'Arkansas', 'California', 'Colorado', 'Connecticut',
+  'Delaware', 'District of Columbia', 'Florida', 'Georgia', 'Hawaii', 'Idaho', 'Illinois',
+  'Indiana', 'Iowa', 'Kansas', 'Kentucky', 'Louisiana', 'Maine', 'Maryland', 'Massachusetts',
+  'Michigan', 'Minnesota', 'Mississippi', 'Missouri', 'Montana', 'Nebraska', 'Nevada',
+  'New Hampshire', 'New Jersey', 'New Mexico', 'New York', 'North Carolina', 'North Dakota',
+  'Ohio', 'Oklahoma', 'Oregon', 'Pennsylvania', 'Rhode Island', 'South Carolina', 'South Dakota',
+  'Tennessee', 'Texas', 'Utah', 'Vermont', 'Virginia', 'Washington', 'West Virginia',
+  'Wisconsin', 'Wyoming',
+];
+
+const regionsSet = new Set(regions);
+const placeTypes = new Set(['school', 'national park']);
+
+function boundedText(value, maxLength) {
+  return typeof value === 'string' && value.trim().length <= maxLength ? value.trim() : null;
+}
+
+function normalizeReads(reads) {
+  if (!Array.isArray(reads) || reads.length > 1000) {
+    throw new Error('Internet Reads must be a list of up to 1,000 links.');
+  }
+  const seen = new Set();
+  return reads.map((entry) => {
+    const title = boundedText(entry?.title, 200);
+    const url = boundedText(entry?.url, 2048);
+    const parsed = url && URL.canParse(url) ? new URL(url) : null;
+    if (title === null || !parsed || !['https:', 'http:'].includes(parsed.protocol)
+        || parsed.username || parsed.password) {
+      throw new Error('Each reading link needs an HTTP or HTTPS URL and an optional title.');
+    }
+    if (seen.has(parsed.href)) throw new Error('This URL is already in Internet Reads.');
+    seen.add(parsed.href);
+    return { title, url: parsed.href };
+  });
+}
+
+function normalizeTravel(travel) {
+  if (!Array.isArray(travel?.states) || !travel.states.every((state) => regionsSet.has(state))
+      || !Array.isArray(travel.places) || travel.places.length > 1000) {
+    throw new Error('Choose valid states and keep the map to 1,000 markers or fewer.');
+  }
+  const states = new Set(travel.states);
+  const seen = new Set();
+  const places = travel.places.map((entry) => {
+    const name = boundedText(entry?.name, 160);
+    const coordinates = entry?.coordinates;
+    if (!name || !regionsSet.has(entry.state) || !placeTypes.has(entry.type)
+        || !Array.isArray(coordinates) || coordinates.length !== 2
+        || !coordinates.every(Number.isFinite)
+        || Math.abs(coordinates[0]) > 180 || Math.abs(coordinates[1]) > 90) {
+      throw new Error('Each marker needs a name, state, category, and valid longitude and latitude.');
+    }
+    const key = JSON.stringify([name.toLowerCase(), entry.state, entry.type]);
+    if (seen.has(key)) throw new Error('That place is already on the map.');
+    seen.add(key);
+    states.add(entry.state);
+    return { name, state: entry.state, type: entry.type, coordinates };
+  });
+  return { states: regions.filter((state) => states.has(state)), places };
+}
+
+const normalizers = new Map([['travel', normalizeTravel], ['reads', normalizeReads]]);
+
+function readSection(section) {
+  const value = content[section];
+  const version = createHash('sha256').update(JSON.stringify(value)).digest('base64url');
+  return { value, version };
+}
+
+function saveSection(section, value) {
+  const normalized = normalizers.get(section)(value);
+  const next = { ...content, [section]: normalized };
+  fs.mkdirSync(dataDir, { recursive: true, mode: 0o700 });
+  fs.writeFileSync(file + '.tmp', JSON.stringify(next, null, 2) + '\n', { mode: 0o600, flush: true });
+  fs.renameSync(file + '.tmp', file);
+  content = next;
+  return readSection(section);
+}
+
+module.exports = { canWrite, readSection, saveSection, regions, sections: [...normalizers.keys()] };

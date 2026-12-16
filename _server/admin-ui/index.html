@@ -1,0 +1,107 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Site admin</title>
+  <link rel="stylesheet" href="/admin/assets/admin.css">
+  <script defer src="/admin/assets/admin.js"></script>
+</head>
+<body>
+  <main>
+    <header class="page-header">
+      <h1>Site admin</h1>
+      <button id="logout" type="button" hidden>Sign out</button>
+    </header>
+    <p id="status" role="status" aria-live="polite"></p>
+
+    <form id="login" method="post" action="/admin/login" hidden>
+      <label for="password">Admin password</label>
+      <input id="password" name="password" type="password" required autocomplete="current-password">
+      <button class="primary">Sign in</button>
+    </form>
+
+    <div id="dashboard" hidden>
+      <nav aria-label="Content to edit">
+        <button type="button" data-section="travel" aria-pressed="true">Domestic travel</button>
+        <button type="button" data-section="reads" aria-pressed="false">Internet Reads</button>
+      </nav>
+
+      <section id="travel" aria-labelledby="places-heading">
+        <div class="editor">
+          <div>
+            <div class="section-heading">
+              <h2 id="places-heading">Map markers</h2>
+              <button type="button" id="add-place">Add marker</button>
+            </div>
+            <label for="places">Choose a marker</label>
+            <select id="places"></select>
+          </div>
+          <form id="place-form">
+            <h3 id="place-heading">New marker</h3>
+            <label for="place-name">Name</label>
+            <input id="place-name" name="name" required maxlength="160">
+            <div class="fields">
+              <div>
+                <label for="place-state">State or district</label>
+                <select id="place-state" name="state" required></select>
+              </div>
+              <div>
+                <label for="place-type">Category</label>
+                <select id="place-type" name="type">
+                  <option value="school">College</option>
+                  <option value="national park">National park</option>
+                </select>
+              </div>
+              <div>
+                <label for="latitude">Latitude</label>
+                <input id="latitude" name="latitude" type="number" step="any" min="-90" max="90" required>
+              </div>
+              <div>
+                <label for="longitude">Longitude</label>
+                <input id="longitude" name="longitude" type="number" step="any" min="-180" max="180" required>
+              </div>
+            </div>
+            <div class="actions">
+              <button class="primary">Save marker</button>
+              <button type="button" class="delete" id="delete-place" hidden>Remove marker</button>
+            </div>
+          </form>
+        </div>
+
+        <form id="states-form">
+          <fieldset>
+            <legend>Visited states and D.C.</legend>
+            <div id="states"></div>
+          </fieldset>
+          <button class="primary">Save visited states</button>
+        </form>
+      </section>
+
+      <section id="reads" aria-labelledby="reads-heading" hidden>
+        <div class="editor">
+          <div>
+            <div class="section-heading">
+              <h2 id="reads-heading">Reading list</h2>
+              <button type="button" id="add-read">Add link</button>
+            </div>
+            <label for="links">Choose a link</label>
+            <select id="links"></select>
+          </div>
+          <form id="read-form">
+            <h3 id="read-heading">New link</h3>
+            <label for="read-title">Title (optional)</label>
+            <input id="read-title" name="title" maxlength="200">
+            <label for="read-url">URL</label>
+            <input id="read-url" name="url" type="url" required maxlength="2048">
+            <div class="actions">
+              <button class="primary">Save link</button>
+              <button type="button" class="delete" id="delete-read" hidden>Remove link</button>
+            </div>
+          </form>
+        </div>
+      </section>
+    </div>
+  </main>
+</body>
+</html>

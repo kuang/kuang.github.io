@@ -358,11 +358,10 @@
   <h1 id="domestic">Domestic</h1>
   <div id="map"></div>
   <div id="caption">
-    Tap, hover over, or tab to a marker for details. Hooked up to a Google spreadsheet I use to keep track
-    of previous travel. I collect shot glasses from colleges that I've
-    visited, hence the documentation
+    Tap, hover over, or tab to a marker for details. I collect shot glasses from colleges that I've
+    visited, hence the documentation.
   </div>
-  <div id="numbers"></div>
+  <div id="numbers" role="status">Loading domestic travel…</div>
 
   <script type="text/javascript" src="js/imageURLs.js"></script>
   <script type="text/javascript">
@@ -525,7 +524,8 @@
     const requestedCountry = new URLSearchParams(window.location.search).get(COUNTRY_URL_PARAM);
     selectCountry(countryLinks.has(requestedCountry) ? requestedCountry : DEFAULT_COUNTRY);
   </script>
-  <script src="js/loadMap.js"></script>
+  <script src="js/site-api.js"></script>
+  <script src="js/loadMap.js?v=3"></script>
 </body>
 
 </html>
