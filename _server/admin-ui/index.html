@@ -25,6 +25,7 @@
       <nav aria-label="Content to edit">
         <button type="button" data-section="travel" aria-pressed="true">Domestic travel</button>
         <button type="button" data-section="reads" aria-pressed="false">Internet Reads</button>
+        <button type="button" data-section="books" aria-pressed="false">Books</button>
       </nav>
 
       <section id="travel" aria-labelledby="places-heading">
@@ -97,6 +98,41 @@
             <div class="actions">
               <button class="primary">Save link</button>
               <button type="button" class="delete" id="delete-read" hidden>Remove link</button>
+            </div>
+          </form>
+        </div>
+      </section>
+      <section id="books" aria-labelledby="books-heading" hidden>
+        <div class="editor">
+          <div>
+            <div class="section-heading">
+              <h2 id="books-heading">Books</h2>
+              <button type="button" id="add-book">Add book</button>
+            </div>
+            <label for="books-list">Choose a book</label>
+            <select id="books-list"></select>
+          </div>
+          <form id="book-form">
+            <h3 id="book-heading">New book</h3>
+            <label for="book-title">Title</label>
+            <input id="book-title" name="title" required maxlength="200">
+            <label for="book-author">Author</label>
+            <input id="book-author" name="author" maxlength="160">
+            <div class="fields">
+              <div>
+                <label for="book-year">Year read or status</label>
+                <input id="book-year" name="yearRead" maxlength="40" placeholder="Reading">
+              </div>
+              <div>
+                <label for="book-tags">Tags</label>
+                <input id="book-tags" name="tags" maxlength="200">
+              </div>
+            </div>
+            <label for="book-notes">Notes</label>
+            <textarea id="book-notes" name="notes" rows="8" maxlength="12000"></textarea>
+            <div class="actions">
+              <button class="primary">Save book</button>
+              <button type="button" class="delete" id="delete-book" hidden>Remove book</button>
             </div>
           </form>
         </div>

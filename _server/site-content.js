@@ -5,6 +5,7 @@ const { createHash } = require('node:crypto');
 const seed = {
   travel: require('./data/domestic-travel.json'),
   reads: require('./data/internet-reads.json'),
+  books: require('./data/books.json'),
 };
 
 const volumePath = process.env.RAILWAY_VOLUME_MOUNT_PATH;
@@ -15,7 +16,7 @@ const canWrite = !onRailway || Boolean(volumePath);
 let content = seed;
 
 try {
-  if (canWrite) content = JSON.parse(fs.readFileSync(file, 'utf8'));
+  if (canWrite) content = { ...seed, ...JSON.parse(fs.readFileSync(file, 'utf8')) };
 } catch (error) {
   if (error.code !== 'ENOENT') throw error;
 }
@@ -57,6 +58,21 @@ function normalizeReads(reads) {
   });
 }
 
+function normalizeBooks(books) {
+  if (!Array.isArray(books) || books.length > 1000) {
+    throw new Error('Books must be a list of up to 1,000 entries.');
+  }
+  return books.map((entry) => {
+    const { title, author, yearRead, notes, tags } = entry || {};
+    const fields = [[title, 200], [author, 160], [yearRead, 40], [notes, 12000], [tags, 200]];
+    if (fields.some(([value, limit]) => typeof value !== 'string' || value.length > limit)
+        || !title.trim()) {
+      throw new Error('Each book needs a title. Check the length of the other fields.');
+    }
+    return { title, author, yearRead, notes, tags };
+  });
+}
+
 function normalizeTravel(travel) {
   if (!Array.isArray(travel?.states) || !travel.states.every((state) => regionsSet.has(state))
       || !Array.isArray(travel.places) || travel.places.length > 1000) {
@@ -82,7 +98,11 @@ function normalizeTravel(travel) {
   return { states: regions.filter((state) => states.has(state)), places };
 }
 
-const normalizers = new Map([['travel', normalizeTravel], ['reads', normalizeReads]]);
+const normalizers = new Map([
+  ['travel', normalizeTravel],
+  ['reads', normalizeReads],
+  ['books', normalizeBooks],
+]);
 
 function readSection(section) {
   const value = content[section];

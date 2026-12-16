@@ -37,7 +37,7 @@ nav { margin-bottom: 1rem; }
 .fields { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0 0.75rem; }
 .section-heading { margin-bottom: 0.75rem; }
 
-button, input, select {
+button, input, select, textarea {
   font: inherit;
   min-height: 44px;
   border: 1px solid #a7b7ac;
@@ -50,8 +50,9 @@ button:disabled { opacity: 0.65; cursor: wait; }
 .primary, button[aria-pressed="true"] { background: #20553f; border-color: #20553f; color: #fff; }
 .delete { color: #9e291c; }
 label { display: block; margin: 0 0 0.25rem; font-weight: 600; }
-input:not([type="checkbox"]), select { width: 100%; padding: 0.5rem; margin-bottom: 0.75rem; }
-input:focus-visible, select:focus-visible, button:focus-visible {
+input:not([type="checkbox"]), select, textarea { width: 100%; padding: 0.5rem; margin-bottom: 0.75rem; }
+textarea { resize: vertical; }
+input:focus-visible, select:focus-visible, textarea:focus-visible, button:focus-visible {
   outline: 2px solid #20553f;
   outline-offset: 2px;
 }

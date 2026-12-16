@@ -24,7 +24,7 @@ The data lives in `_server/data/domestic-travel.json`. The spreadsheet supplied 
 
 ## Site admin
 
-[Site admin](https://justinkuang.com/admin.html) redirects to the owner sign-in on Railway. The owner can edit domestic map markers, visited states, and Internet Reads. The public pages stay on GitHub Pages and read the latest published data from the backend.
+[Site admin](https://justinkuang.com/admin.html) redirects to the owner sign-in on Railway. The owner can edit domestic map markers, visited states, Internet Reads, and Books. The public pages stay on GitHub Pages and read the latest published data from the backend. Books starts with the imported spreadsheet entries in `_server/data/books.json`, and the public Books page reads `GET /api/books`.
 
 To enable admin on Railway, attach a volume at `/data` and set a private `ADMIN_PASSWORD` service variable to the password you want to use. Sign in with that exact value. Railway provides the public domain and volume path to the app. Until both the password and volume are configured, the public API serves the checked-in seed lists.
 

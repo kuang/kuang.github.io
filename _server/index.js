@@ -14,7 +14,11 @@ const backendOnly = process.argv.includes('--backend-only');
 app.set('etag', 'strong');
 app.use(compression());
 app.get('/healthz', (req, res) => res.sendStatus(200));
-for (const [url, section] of [['/api/travel/domestic', 'travel'], ['/api/internet-reads', 'reads']]) {
+for (const [url, section] of [
+  ['/api/travel/domestic', 'travel'],
+  ['/api/internet-reads', 'reads'],
+  ['/api/books', 'books'],
+]) {
   app.get(url, (req, res) => {
     res.set('Access-Control-Allow-Origin', '*');
     res.set('Cache-Control', 'public, no-cache');

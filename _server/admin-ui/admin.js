@@ -71,8 +71,12 @@ function renderStates() {
   }));
 }
 
-function setupEditor({ section, picker, form, add, remove, heading, label, fields, collect, populate, getItems, mergeItems }) {
+function setupEditor({
+  section, picker, form, add, remove, heading, label, fields, collect, populate, getItems, mergeItems,
+  prependNew = false,
+}) {
   let selected = -1;
+  const itemName = label[0].toUpperCase() + label.slice(1);
 
   function select(index) {
     const item = getItems()[index];
@@ -99,12 +103,13 @@ function setupEditor({ section, picker, form, add, remove, heading, label, field
     event.preventDefault();
     run(async () => {
       const items = [...getItems()];
-      const index = selected === -1 ? items.length : selected;
-      items[index] = collect(new FormData(form));
+      const isNew = selected === -1;
+      const index = isNew ? (prependNew ? 0 : items.length) : selected;
+      items.splice(index, isNew ? 0 : 1, collect(new FormData(form)));
       await save(section, mergeItems(items));
       render(index);
       if (section === "travel") renderStates();
-      showMessage(label === "marker" ? "Marker saved." : "Link saved.");
+      showMessage(itemName + " saved.");
     });
   });
 
@@ -116,7 +121,7 @@ function setupEditor({ section, picker, form, add, remove, heading, label, field
       render(Math.min(selected, items.length - 1));
       if (section === "travel") renderStates();
       picker.focus();
-      showMessage(label === "marker" ? "Marker removed." : "Link removed.");
+      showMessage(itemName + " removed.");
     });
   });
 
@@ -166,6 +171,25 @@ const renderReads = setupEditor({
   },
 });
 
+const bookForm = byId("book-form");
+const renderBooks = setupEditor({
+  section: "books",
+  picker: byId("books-list"),
+  form: bookForm,
+  add: byId("add-book"),
+  remove: byId("delete-book"),
+  heading: byId("book-heading"),
+  label: "book",
+  fields: (book, index) => new Option(book.title + (book.author ? " · " + book.author : ""), index),
+  getItems: () => content.books.value,
+  mergeItems: (books) => books,
+  collect: (values) => Object.fromEntries(values),
+  populate: (book) => {
+    for (const [field, value] of Object.entries(book)) bookForm.elements.namedItem(field).value = value;
+  },
+  prependNew: true,
+});
+
 byId("states-form").addEventListener("submit", (event) => {
   event.preventDefault();
   run(async () => {
@@ -195,6 +219,7 @@ async function openDashboard() {
   renderPlaces();
   renderStates();
   renderReads();
+  renderBooks();
   login.hidden = true;
   logout.hidden = false;
   dashboard.hidden = false;

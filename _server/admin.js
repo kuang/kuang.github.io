@@ -102,7 +102,8 @@ router.post('/logout', requireSameOrigin, (req, res) => {
 });
 
 router.get('/content', requireSession, (req, res) => {
-  res.json({ travel: readSection('travel'), reads: readSection('reads'), regions });
+  const content = Object.fromEntries(sections.map((section) => [section, readSection(section)]));
+  res.json({ ...content, regions });
 });
 
 router.put('/content/:section', requireSameOrigin, requireSession, express.json({ limit: '512kb' }), (req, res) => {

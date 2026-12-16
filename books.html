@@ -4,7 +4,9 @@
 <head>
     <meta charset="utf-8">
     <title>Books</title>
-    <script src="https://ajax.googleapis.com/ajax/libs/jquery/3.4.1/jquery.min.js"></script>
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <script defer src="js/site-api.js"></script>
+    <script defer src="js/books.js"></script>
     <style>
         table,
         th {
@@ -14,7 +16,6 @@
 
         table {
             border-collapse: collapse;
-            /* min-width: 1400px; */
         }
 
         .title {
@@ -31,6 +32,7 @@
 
         .notes {
             max-width: 900px;
+            white-space: pre-line;
         }
 
         .tags {
@@ -50,63 +52,21 @@
 </head>
 
 <body>
-    <script type="text/javascript">
-
-        function linkify(inputText) {
-            var replacedText, replacePattern1, replacePattern2, replacePattern3;
-            if (!inputText) return '';
-            //URLs starting with http://, https://, or ftp://
-            replacePattern1 = /(\b(https?|ftp):\/\/[-A-Z0-9+&@#\/%?=~_|!:,.;]*[-A-Z0-9+&@#\/%=~_|])/gim;
-            replacedText = inputText.replace(replacePattern1, '<a href="$1" target="_blank">$1</a>');
-
-            //URLs starting with "www." (without // before it, or it'd re-link the ones done above).
-            replacePattern2 = /(^|[^\/])(www\.[\S]+(\b|$))/gim;
-            replacedText = replacedText.replace(replacePattern2, '$1<a href="http://$2" target="_blank">$2</a>');
-
-            replacePattern3 = /(>>>)/gim;
-            replacedText = replacedText.replace(replacePattern3, '</br></br>');
-            return replacedText;
-        }
-
-        readingList = [];
-        finishedList = [];
-        laterList = [];
-        spreadsheetUrl = "https://sheets.googleapis.com/v4/spreadsheets/1YR5jwSTN6AENc8fOWejP9w2v1yneNX8E29_3W42ZGDY/values/Sheet1?key=AIzaSyDHFE1H6dDiIKz6tILi0lGE3FeKdH0ZapA";
-
-        $.get(spreadsheetUrl, function (data) {
-            data = data.values;
-            data.shift();
-
-            // ["Order", "Title", "Author", "Year Read", "Notes", "Tags"]
-            data.forEach(row => {
-
-                let table = $('table');
-
-                let notes = linkify(row[4]);
-                let tags = row[5] || '';
-
-                let row_info = "<tr>";
-                row_info += `<td class="title">` + row[1] + "</td>";
-                row_info += `<td class="author">` + row[2] + "</td>";
-                row_info += `<td class="year_read">` + row[3] + "</td>";
-                row_info += `<td class="notes">` + notes + "</td>";
-                row_info += `<td class="tags">` + tags + "</td>";
-
-                row_info += "</tr>";
-                table.append(row_info);
-
-            });
-        });
-    </script>
-    <div style="padding: 24px">
+    <div style="padding: 24px; overflow-x: auto;">
+        <p id="books-status" role="status"></p>
+        <button id="retry-books" type="button" hidden>Try again</button>
+        <noscript>Enable JavaScript to load the book list.</noscript>
         <table id="book_table">
-            <tr>
-                <th class="title">Title</th>
-                <th class="author">Author</th>
-                <th class="year_read">Year Read</th>
-                <th class="notes">Notes</th>
-                <th class="tags">Tags</th>
-            </tr>
+            <thead>
+              <tr>
+                <th scope="col" class="title">Title</th>
+                <th scope="col" class="author">Author</th>
+                <th scope="col" class="year_read">Year Read</th>
+                <th scope="col" class="notes">Notes</th>
+                <th scope="col" class="tags">Tags</th>
+              </tr>
+            </thead>
+            <tbody id="book-rows"></tbody>
         </table>
     </div>
 </body>
