@@ -153,6 +153,29 @@ const renderPlaces = setupEditor({
   },
 });
 
+const renderVisits = setupEditor({
+  section: "international",
+  picker: byId("visits"),
+  form: byId("visit-form"),
+  add: byId("add-visit"),
+  remove: byId("delete-visit"),
+  heading: byId("visit-heading"),
+  label: "visit",
+  fields: (item, index) => new Option(`${item.country} · ${item.year}`, index),
+  getItems: () => content.international.value,
+  mergeItems: (visits) => visits,
+  collect: (values) => ({
+    country: values.get("country"),
+    year: Number(values.get("year")),
+    gallery: values.get("gallery"),
+  }),
+  populate: (item) => {
+    byId("visit-country").value = item.country;
+    byId("visit-year").value = item.year;
+    byId("visit-gallery").value = item.gallery;
+  },
+});
+
 const renderReads = setupEditor({
   section: "reads",
   picker: byId("links"),
@@ -216,8 +239,13 @@ async function openDashboard() {
   byId("place-state").replaceChildren(
     new Option("Choose a state or district", ""), ...content.regions.map((name) => new Option(name, name))
   );
+  byId("visit-gallery").replaceChildren(
+    new Option("No gallery", ""),
+    ...content.internationalGalleries.map(({ label, id }) => new Option(label, id))
+  );
   renderPlaces();
   renderStates();
+  renderVisits();
   renderReads();
   renderBooks();
   login.hidden = true;

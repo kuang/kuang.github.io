@@ -1137,3 +1137,5 @@ const allCountryFiles = {
     "https://lh3.googleusercontent.com/pw/AP1GczP3nIR4PFkhsKll34NNqHIVlw_T40ErnOOQ9T-LNQ5YFcp55ubCkrmMIg5eSrbdgrkSSydvSUjTg5mLK57-41MZxnxX5tZ4nH6dJLaI7BrupRJOSQw_=w1920-h1080",
   ],
 };
+
+if (typeof module !== "undefined") module.exports = allCountryFiles;

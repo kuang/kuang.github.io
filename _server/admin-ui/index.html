@@ -24,6 +24,7 @@
     <div id="dashboard" hidden>
       <nav aria-label="Content to edit">
         <button type="button" data-section="travel" aria-pressed="true">Domestic travel</button>
+        <button type="button" data-section="international" aria-pressed="false">International travel</button>
         <button type="button" data-section="reads" aria-pressed="false">Internet Reads</button>
         <button type="button" data-section="books" aria-pressed="false">Books</button>
       </nav>
@@ -77,6 +78,32 @@
           </fieldset>
           <button class="primary">Save visited states</button>
         </form>
+      </section>
+
+      <section id="international" aria-labelledby="international-heading" hidden>
+        <div class="editor">
+          <div>
+            <div class="section-heading">
+              <h2 id="international-heading">International visits</h2>
+              <button type="button" id="add-visit">Add visit</button>
+            </div>
+            <label for="visits">Choose a visit</label>
+            <select id="visits"></select>
+          </div>
+          <form id="visit-form">
+            <h3 id="visit-heading">New visit</h3>
+            <label for="visit-country">Country</label>
+            <input id="visit-country" name="country" maxlength="100" required>
+            <label for="visit-year">Year</label>
+            <input id="visit-year" name="year" type="number" min="1000" max="9999" step="1" required>
+            <label for="visit-gallery">Photo gallery (optional)</label>
+            <select id="visit-gallery" name="gallery"></select>
+            <div class="actions">
+              <button class="primary">Save visit</button>
+              <button type="button" class="delete" id="delete-visit" hidden>Remove visit</button>
+            </div>
+          </form>
+        </div>
       </section>
 
       <section id="reads" aria-labelledby="reads-heading" hidden>

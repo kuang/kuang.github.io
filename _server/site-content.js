@@ -1,9 +1,11 @@
 const fs = require('node:fs');
 const path = require('node:path');
 const { createHash } = require('node:crypto');
+const photoCatalog = require('../js/imageURLs');
 
 const seed = {
   travel: require('./data/domestic-travel.json'),
+  international: require('./data/international-travel.json'),
   reads: require('./data/internet-reads.json'),
   books: require('./data/books.json'),
 };
@@ -34,6 +36,15 @@ const regions = [
 
 const regionsSet = new Set(regions);
 const placeTypes = new Set(['school', 'national park']);
+const seedGalleryNames = new Map(seed.international.map(({ gallery, country }) => [gallery, country]));
+const internationalGalleries = Object.entries(photoCatalog)
+  .filter(([, photos]) => photos.length)
+  .map(([name]) => {
+    const id = name.replaceAll(' ', '_');
+    return { id, label: seedGalleryNames.get(id) || name };
+  })
+  .sort((a, b) => a.label.localeCompare(b.label));
+const galleryIds = new Set(internationalGalleries.map(({ id }) => id));
 
 function boundedText(value, maxLength) {
   return typeof value === 'string' && value.trim().length <= maxLength ? value.trim() : null;
@@ -98,8 +109,29 @@ function normalizeTravel(travel) {
   return { states: regions.filter((state) => states.has(state)), places };
 }
 
+function normalizeInternational(visits) {
+  if (!Array.isArray(visits) || visits.length > 1000) {
+    throw new Error('International travel must be a list of up to 1,000 visits.');
+  }
+  const seen = new Set();
+  return visits.map((entry) => {
+    const country = boundedText(entry?.country, 100);
+    const year = entry?.year;
+    const gallery = entry?.gallery ?? '';
+    if (!country || !Number.isInteger(year) || year < 1000 || year > 9999
+        || (gallery !== '' && !galleryIds.has(gallery))) {
+      throw new Error('Each visit needs a country, a four-digit year, and an optional existing gallery.');
+    }
+    const key = JSON.stringify([year, country.toLowerCase()]);
+    if (seen.has(key)) throw new Error('That country is already listed for this year.');
+    seen.add(key);
+    return { year, country, gallery };
+  });
+}
+
 const normalizers = new Map([
   ['travel', normalizeTravel],
+  ['international', normalizeInternational],
   ['reads', normalizeReads],
   ['books', normalizeBooks],
 ]);
@@ -120,4 +152,4 @@ function saveSection(section, value) {
   return readSection(section);
 }
 
-module.exports = { canWrite, readSection, saveSection, regions, sections: [...normalizers.keys()] };
+module.exports = { canWrite, readSection, saveSection, regions, internationalGalleries, sections: [...normalizers.keys()] };

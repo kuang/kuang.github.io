@@ -1,7 +1,7 @@
 const express = require('express');
 const path = require('node:path');
 const { createHash, randomBytes, timingSafeEqual } = require('node:crypto');
-const { canWrite, readSection, saveSection, regions, sections } = require('./site-content');
+const { canWrite, readSection, saveSection, regions, internationalGalleries, sections } = require('./site-content');
 
 const router = express.Router();
 const uiPath = path.join(__dirname, 'admin-ui');
@@ -103,7 +103,7 @@ router.post('/logout', requireSameOrigin, (req, res) => {
 
 router.get('/content', requireSession, (req, res) => {
   const content = Object.fromEntries(sections.map((section) => [section, readSection(section)]));
-  res.json({ ...content, regions });
+  res.json({ ...content, regions, internationalGalleries });
 });
 
 router.put('/content/:section', requireSameOrigin, requireSession, express.json({ limit: '512kb' }), (req, res) => {

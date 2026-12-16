@@ -16,6 +16,7 @@ app.use(compression());
 app.get('/healthz', (req, res) => res.sendStatus(200));
 for (const [url, section] of [
   ['/api/travel/domestic', 'travel'],
+  ['/api/travel/international', 'international'],
   ['/api/internet-reads', 'reads'],
   ['/api/books', 'books'],
 ]) {

@@ -22,9 +22,13 @@ GitHub Pages hosts the static site. Its `gdp.html` forwards to the Railway compa
 
 The data lives in `_server/data/domestic-travel.json`. The spreadsheet supplied the list of visits. College markers use campus coordinates from the [NCES IPEDS 2024 directory](https://nces.ed.gov/ipeds/datacenter/DataFiles.aspx?gotoReportId=7&year=2024). Park markers use National Park Service reference points from [Park Atlas open data](https://theparkatlas.com/data/parks/). Coordinates are ordered as longitude, then latitude.
 
+## International travel data
+
+The international sidebar ships with an initial visit list in `travel.html` so it can render before the network request. The page uses the most recently fetched list when available and refreshes it from `GET /api/travel/international`. The backend seeds that endpoint from `_server/data/international-travel.json`. Admin edits persist in the same volume as the other editable lists. Visits can link to an existing gallery in `js/imageURLs.js`.
+
 ## Site admin
 
-[Site admin](https://justinkuang.com/admin.html) redirects to the owner sign-in on Railway. The owner can edit domestic map markers, visited states, Internet Reads, and Books. The public pages stay on GitHub Pages and read the latest published data from the backend. Books starts with the imported spreadsheet entries in `_server/data/books.json`, and the public Books page reads `GET /api/books`.
+[Site admin](https://justinkuang.com/admin.html) redirects to the owner sign-in on Railway. The owner can edit domestic map markers, visited states, international visits, Internet Reads, and Books. The public pages stay on GitHub Pages and read the latest published data from the backend. Books starts with the imported spreadsheet entries in `_server/data/books.json`, and the public Books page reads `GET /api/books`.
 
 To enable admin on Railway, attach a volume at `/data` and set a private `ADMIN_PASSWORD` service variable to the password you want to use. Sign in with that exact value. Railway provides the public domain and volume path to the app. Until both the password and volume are configured, the public API serves the checked-in seed lists.
 
