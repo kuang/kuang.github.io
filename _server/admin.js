@@ -17,9 +17,17 @@ const maxAttempts = 20;
 const attemptWindow = 60 * 1000;
 const sessions = new Map();
 const attempts = new Map();
-const password = process.env.ADMIN_PASSWORD || '';
+const password = (process.env.ADMIN_PASSWORD || '').trim();
 const digest = (value) => createHash('sha256').update(value).digest();
 const passwordHash = /^[0-9a-f]{48}$/i.test(password) ? digest(password) : null;
+const setupIssues = [];
+if (!password) {
+  setupIssues.push('Set ADMIN_PASSWORD in the service’s Variables tab.');
+} else if (!passwordHash) {
+  setupIssues.push('ADMIN_PASSWORD must be the 48-character hex output of openssl rand -hex 24.');
+}
+if (!canWrite) setupIssues.push('Attach a persistent Railway volume to this service.');
+if (onRailway && !adminOrigin) setupIssues.push('Add a Railway public domain for this service.');
 
 function sessionKey(req) {
   const cookie = req.headers.cookie?.split(';').map((entry) => entry.trim())
@@ -61,8 +69,8 @@ router.use((req, res, next) => {
 router.use('/assets', express.static(uiPath, { index: false }));
 router.get('/', (req, res) => res.sendFile('index.html', { root: uiPath }));
 router.use((req, res, next) => {
-  if (passwordHash && canWrite && (!onRailway || adminOrigin)) return next();
-  res.status(503).json({ error: 'Admin editing is not configured on this server.' });
+  if (setupIssues.length === 0) return next();
+  res.status(503).json({ error: setupIssues.join(' ') + (onRailway ? ' Deploy the changes to apply them.' : '') });
 });
 
 router.post('/login', requireSameOrigin, express.json({ limit: '2kb' }), (req, res) => {
@@ -76,7 +84,7 @@ router.post('/login', requireSameOrigin, express.json({ limit: '2kb' }), (req, r
     return res.status(429).json({ error: 'Too many attempts. Try again in a minute.' });
   }
 
-  if (typeof req.body?.password !== 'string' || !timingSafeEqual(digest(req.body.password), passwordHash)) {
+  if (typeof req.body?.password !== 'string' || !timingSafeEqual(digest(req.body.password.trim()), passwordHash)) {
     entry.count++;
     attempts.set(req.ip, entry);
     return res.status(401).json({ error: 'Incorrect password.' });
