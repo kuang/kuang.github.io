@@ -11,7 +11,8 @@ const photoCount = document.getElementById("photo-count");
 const viewer = document.getElementById("photo-viewer");
 const viewerStatus = document.getElementById("viewer-status");
 const viewerStage = document.getElementById("viewer-stage");
-const viewerImage = document.getElementById("viewer-image");
+const viewerPreview = document.getElementById("viewer-image");
+const viewerImages = new Map();
 const viewerError = document.getElementById("viewer-error");
 const countryLinks = new Map();
 const galleryPhotos = new Map(Object.entries(allCountryFiles)
@@ -21,6 +22,9 @@ let preferredCountry = new URLSearchParams(window.location.search).get(COUNTRY_U
 let displayedVisits = JSON.stringify(currentVisitMarkup());
 let selectedPhotos = [];
 let viewerIndex = 0;
+let viewerRequest = 0;
+let viewerSize;
+let displayedImage = viewerPreview;
 let openerIndex = 0;
 let swipeStart;
 
@@ -133,33 +137,117 @@ async function refreshVisits() {
   else applyVisits();
 }
 
-function showPhoto(index) {
-  viewerIndex = (index + selectedPhotos.length) % selectedPhotos.length;
-  const label = `${countryName.textContent} · ${viewerIndex + 1} of ${selectedPhotos.length}`;
-  viewerStatus.textContent = label;
-  viewerImage.alt = label;
-  viewerError.hidden = true;
-  viewerImage.src = googlePhotoSize(selectedPhotos[viewerIndex], 16383);
+function photoIndex(index) {
+  return (index + selectedPhotos.length) % selectedPhotos.length;
 }
 
-function googlePhotoSize(filePath, size) {
-  return filePath.replace(/=w\d+-h\d+$/, "") + `=w${size}-h${size}`;
+function googlePhotoSize(filePath, width, height = width) {
+  return filePath.replace(/=w\d+-h\d+$/, "") + `=w${width}-h${height}`;
+}
+
+function viewerDimension(length) {
+  const pixels = length * (window.devicePixelRatio || 1);
+  return Math.min(2560, Math.max(256, Math.ceil(pixels / 256) * 256));
+}
+
+function keepViewerImages(indices) {
+  for (const [index, entry] of viewerImages) {
+    if (indices.includes(index)) continue;
+    viewerImages.delete(index);
+    if (!entry.ready) entry.image.removeAttribute("src");
+  }
+}
+
+function prepareViewerImage(index, width, height, priority) {
+  let entry = viewerImages.get(index);
+  if (entry) {
+    entry.image.fetchPriority = priority;
+    return entry;
+  }
+
+  const original = selectedPhotos[index];
+  const src = googlePhotoSize(original, width, height);
+  const image = new Image();
+  image.fetchPriority = priority;
+  image.draggable = false;
+  entry = { image, ready: false };
+  viewerImages.set(index, entry);
+  image.src = src;
+  entry.loaded = (async () => {
+    try {
+      try {
+        await image.decode();
+      } catch (error) {
+        if (viewerImages.get(index) !== entry || src === original) throw error;
+        image.src = original;
+        await image.decode();
+      }
+      entry.ready = true;
+      return true;
+    } catch {
+      if (viewerImages.get(index) === entry) viewerImages.delete(index);
+      return false;
+    }
+  })();
+  return entry;
+}
+
+function displayViewerImage(image, label) {
+  image.id = "viewer-image";
+  image.alt = label;
+  if (image === displayedImage) return;
+  displayedImage.replaceWith(image);
+  displayedImage = image;
+}
+
+async function showPhoto(index) {
+  const current = photoIndex(index);
+  const request = ++viewerRequest;
+  viewerIndex = current;
+  const label = `${countryName.textContent} · ${current + 1} of ${selectedPhotos.length}`;
+  viewerStatus.textContent = label;
+  viewerError.hidden = true;
+
+  const width = viewerDimension(viewerStage.clientWidth);
+  const height = viewerDimension(viewerStage.clientHeight);
+  const size = `${width}x${height}`;
+  if (size !== viewerSize) keepViewerImages([]);
+  viewerSize = size;
+  const neighbors = [...new Set([photoIndex(current + 1), photoIndex(current - 1)])]
+    .filter((neighbor) => neighbor !== current);
+  keepViewerImages([current, ...neighbors]);
+
+  const entry = prepareViewerImage(current, width, height, "high");
+  if (!entry.ready) {
+    const thumbnail = gallery.children[current]?.firstElementChild;
+    const previewSource = thumbnail?.complete && thumbnail.naturalWidth && thumbnail.currentSrc;
+    viewerPreview.hidden = !previewSource;
+    if (previewSource) viewerPreview.src = previewSource;
+    else viewerPreview.removeAttribute("src");
+    displayViewerImage(viewerPreview, label);
+  }
+
+  const loaded = entry.ready || await entry.loaded;
+  if (request !== viewerRequest || !viewer.open) return;
+  if (loaded) displayViewerImage(entry.image, label);
+  else viewerError.hidden = !viewerPreview.hidden;
+
+  for (const neighbor of neighbors) {
+    prepareViewerImage(neighbor, width, height, "low");
+  }
 }
 
 document.getElementById("viewer-close").addEventListener("click", () => viewer.close());
 document.getElementById("viewer-previous").addEventListener("click", () => showPhoto(viewerIndex - 1));
 document.getElementById("viewer-next").addEventListener("click", () => showPhoto(viewerIndex + 1));
-viewerImage.addEventListener("error", () => {
-  const fallback = selectedPhotos[viewerIndex];
-  if (viewerImage.src !== fallback) {
-    viewerImage.src = fallback;
-  } else {
-    viewerError.hidden = false;
-  }
-});
 viewer.addEventListener("close", () => {
+  if (viewer.open) return;
+  viewerRequest += 1;
   swipeStart = undefined;
-  viewerImage.removeAttribute("src");
+  keepViewerImages([]);
+  viewerPreview.removeAttribute("src");
+  viewerPreview.hidden = true;
+  displayViewerImage(viewerPreview, "");
   gallery.children[openerIndex]?.focus({ preventScroll: true });
 });
 viewer.addEventListener("keydown", (event) => {
@@ -197,8 +285,8 @@ function renderGallery() {
       if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
       event.preventDefault();
       openerIndex = index;
-      showPhoto(index);
       viewer.showModal();
+      showPhoto(index);
     });
     const img = document.createElement("img");
     img.alt = "";
@@ -209,7 +297,7 @@ function renderGallery() {
         photo.classList.add("photo-unavailable");
       }
     });
-    img.src = isMobile ? googlePhotoSize(filePath, 640) : filePath;
+    img.src = googlePhotoSize(filePath, isMobile ? 640 : 960);
     photo.append(img);
     photos.append(photo);
   }
